@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Gracza Online</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #0f172a; overflow: hidden; position: relative; }
+        
+        /* Animowane tło */
+        .background-circles { position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: 1; }
+        .circle { position: absolute; border-radius: 50%; background: linear-gradient(45deg, #3b82f6, #8b5cf6); filter: blur(30px); animation: float 10s infinite ease-in-out alternate; opacity: 0.5; }
+        .circle:nth-child(1) { width: 300px; height: 300px; top: -50px; left: -50px; background: linear-gradient(45deg, #ec4899, #8b5cf6); }
+        .circle:nth-child(2) { width: 400px; height: 400px; bottom: -100px; right: -100px; animation-delay: -3s; animation-duration: 15s; }
+        @keyframes float { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(50px) scale(1.1); } }
+
+        /* Szklany kontener */
+        .container { position: relative; width: 400px; max-width: 90%; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 40px; box-shadow: 0 25px 45px rgba(0,0,0,0.2); z-index: 10; }
+        .form-box { display: none; opacity: 0; transform: translateX(50px); transition: all 0.4s ease; }
+        .form-box.active { display: block; opacity: 1; transform: translateX(0); }
+        h2 { color: #fff; font-size: 26px; text-align: center; margin-bottom: 25px; font-weight: 600; }
+        p.info-text { color: rgba(255,255,255,0.7); text-align: center; margin-bottom: 20px; font-size: 14px; }
+
+        /* Style pól */
+        .input-group { position: relative; margin-bottom: 20px; }
+        .input-group i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.5); }
+        .input-group input { width: 100%; padding: 12px 20px 12px 45px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; outline: none; color: #fff; font-size: 16px; transition: 0.3s; }
+        .input-group input:focus { border-color: #3b82f6; background: rgba(255,255,255,0.15); }
+        
+        /* Przyciski */
+        .btn { width: 100%; padding: 12px; background: linear-gradient(45deg, #3b82f6, #8b5cf6); border: none; border-radius: 10px; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); margin-bottom: 10px; }
+        .btn:hover { transform: scale(1.02); opacity: 0.9; }
+        .btn-danger { background: linear-gradient(45deg, #ef4444, #dc2626); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); }
+        
+        .switch-text { color: rgba(255,255,255,0.6); font-size: 14px; text-align: center; margin-top: 20px; }
+        .switch-text a { color: #3b82f6; text-decoration: none; font-weight: 600; }
+
+        /* Alerty */
+        .alert { padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; text-align: center; display: none; }
+        .alert-error { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+        .alert-success { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+    </style>
+</head>
+<body>
+
+    <div class="background-circles"><div class="circle"></div><div class="circle"></div></div>
+
+    <div class="container">
+        <!-- LOGOWANIE -->
+        <div class="form-box active" id="loginBox">
+            <h2>Zaloguj się</h2>
+            <div class="alert alert-error" id="loginError"></div>
+            <div class="alert alert-success" id="loginSuccess"></div>
+            
+            <form onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <input type="text" id="loginUser" required placeholder="Nazwa użytkownika">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="loginPass" required placeholder="Hasło">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <button type="submit" class="btn">Zaloguj</button>
+            </form>
+            <p class="switch-text">Nie masz konta? <a href="#" onclick="switchForm('register')">Zarejestruj się</a></p>
+        </div>
+
+        <!-- REJESTRACJA -->
+        <div class="form-box" id="registerBox">
+            <h2>Stwórz konto</h2>
+            <div class="alert alert-error" id="registerError"></div>
+            <div class="alert alert-success" id="registerSuccess"></div>
+            
+            <form onsubmit="handleRegister(event)">
+                <div class="input-group">
+                    <input type="text" id="regUser" required placeholder="Nazwa użytkownika">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="input-group">
+                    <input type="email" id="regEmail" required placeholder="Adres E-mail">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="regPass" required placeholder="Hasło">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <button type="submit" class="btn">Wyślij kod weryfikacyjny</button>
+            </form>
+            <p class="switch-text">Masz już konto? <a href="#" onclick="switchForm('login')">Zaloguj się</a></p>
+        </div>
+
+        <!-- WERYFIKACJA E-MAIL -->
+        <div class="form-box" id="verifyBox">
+            <h2>Weryfikacja e-mail</h2>
+            <p class="info-text">Wysłaliśmy 4-cyfrowy kod na Twój e-mail. Wpisz go poniżej, aby aktywować konto.</p>
+            <div class="alert alert-error" id="verifyError"></div>
+            
+            <form onsubmit="handleVerify(event)">
+                <div class="input-group">
+                    <input type="text" id="verifyCode" required placeholder="Kod weryfikacyjny (np. 1234)" maxlength="4" style="text-align: center; letter-spacing: 5px; padding-left: 20px;">
+                </div>
+                <button type="submit" class="btn">Potwierdź i zarejestruj</button>
+            </form>
+        </div>
+
+        <!-- PANEL PO ZALOGOWANIU (DASHBOARD GRY) -->
+        <div class="form-box" id="dashboardBox">
+            <h2>Witaj, <span id="playerUser" style="color: #60a5fa;">Gracz</span>!</h2>
+            <p class="info-text">Jesteś połączony z globalną bazą danych. Tutaj puzniej dodamy Twoją grę online!</p>
+            <div class="alert alert-error" id="dashError"></div>
+            <div class="alert alert-success" id="dashSuccess"></div>
+            
+            <button onclick="handleLogout()" class="btn">Wyloguj się</button>
+            <button onclick="handleDeleteAccount()" class="btn btn-danger">Usuń konto trwale</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000/api"; 
+        let tempRegisterData = null; // Przechowuje dane rejestracji na czas weryfikacji
+
+        function switchForm(targetId) {
+            const boxes = ['loginBox', 'registerBox', 'verifyBox', 'dashboardBox'];
+            document.querySelectorAll('.alert').forEach(a => a.style.display = 'none');
+            
+            boxes.forEach(boxId => {
+                const box = document.getElementById(boxId);
+                if(boxId === targetId + 'Box' || boxId === targetId) {
+                    setTimeout(() => {
+                        box.classList.add('active');
+                        box.style.opacity = '1';
+                        box.style.transform = 'translateX(0)';
+                    }, 300);
+                } else if(box.classList.contains('active')) {
+                    box.style.opacity = '0';
+                    box.style.transform = 'translateX(-50px)';
+                    setTimeout(() => box.classList.remove('active'), 300);
+                }
+            });
+        }
+
+        // 1. REJESTRACJA - ŻĄDANIE KODU
+        async function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('regUser').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPass').value;
+            
+            const errorAlert = document.getElementById('registerError');
+            errorAlert.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/request-verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Zapisujemy dane tymczasowo w pamięci podręcznej przeglądarki
+                    tempRegisterData = { username, email, password };
+                    switchForm('verify');
+                } else {
+                    errorAlert.textContent = data.message || "Błąd.";
+                    errorAlert.style.display = 'block';
+                }
+            } catch (err) {
+                errorAlert.textContent = "Brak połączenia z serwerem.";
+                errorAlert.style.display = 'block';
+            }
+        }
+
+        // 2. POTWIERDZENIE KODU I ZAPIS DO BAZY
+        async function handleVerify(e) {
+            e.preventDefault();
+            const code = document.getElementById('verifyCode').value;
+            const errorAlert = document.getElementById('verifyError');
+            errorAlert.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/register-confirm`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...tempRegisterData, code })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert("Konto zweryfikowane i utworzone pomyślnie!");
+                    tempRegisterData = null;
+                    document.getElementById('verifyCode').value = '';
+                    switchForm('login');
+                } else {
+                    errorAlert.textContent = data.message || "Błędny kod weryfikacyjny.";
+                    errorAlert.style.display = 'block';
+                }
+            } catch (err) {
+                errorAlert.textContent = "Błąd połączenia.";
+                errorAlert.style.display = 'block';
+            }
+        }
+
+        // 3. LOGOWANIE
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPass').value;
+            const errorAlert = document.getElementById('loginError');
+            errorAlert.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('game_token', data.token);
+                    localStorage.setItem('username', username);
+                    document.getElementById('playerUser').textContent = username;
+                    switchForm('dashboardBox');
+                } else {
+                    errorAlert.textContent = data.message || "Błędne dane.";
+                    errorAlert.style.display = 'block';
+                }
+            } catch (err) {
+                errorAlert.textContent = "Brak połączenia z serwerem.";
+                errorAlert.style.display = 'block';
+            }
+        }
+
+        // 4. USUWANIE KONTA
+        async function handleDeleteAccount() {
+            if(!confirm("CZY NA PEWNO chcesz trwale usunąć konto ze wszystkimi danymi gry?")) return;
+
+            const token = localStorage.getItem('game_token');
+            const username = localStorage.getItem('username');
+            const errorAlert = document.getElementById('dashError');
+
+            try {
+                const response = await fetch(`${API_URL}/delete-account`, {
+                    method: 'DELETE',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': token
+                    },
+                    body: JSON.stringify({ username })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert("Twoje konto zostało permanentnie usunięte z bazy danych.");
+                    handleLogout();
+                } else {
+                    errorAlert.textContent = data.message || "Nie udało się usunąć konta.";
+                    errorAlert.style.display = 'block';
+                }
+            } catch (err) {
+                errorAlert.textContent = "Błąd komunikacji z serwerem.";
+                errorAlert.style.display = 'block';
+            }
+        }
+
+        // 5. WYLOGOWANIE
+        function handleLogout() {
+            localStorage.removeItem('game_token');
+            localStorage.removeItem('username');
+            switchForm('login');
+        }
+    </script>
+</body>
+</html>
